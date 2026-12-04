@@ -1164,54 +1164,53 @@ PAGE_ANALYSIS = f"""<!DOCTYPE html>
 # ============================================================================
 # PAGE 3: INTERACTIVE 3D BUILDING MODEL & ADVANTAGE STUDIO (/model3d)
 # ============================================================================
-
-PAGE_MODEL3D = f"""<!DOCTYPE html>
+PAGE_MODEL3D = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IndiaStruct AI — Page 3: 3D Advantage Studio</title>
   <style>
-    {SHARED_CSS}
-    .studio-grid {{ display: grid; grid-template-columns: 1.75fr 1fr; gap: 16px; }}
-    @media (max-width: 960px) {{ .studio-grid {{ grid-template-columns: 1fr; }} }}
-    #viewport {{
-      width: 100%; height: 500px; border-radius: 12px;
-      border: 1px solid var(--border); background: #050914;
+    __SHARED_CSS__
+    .studio-grid { display: grid; grid-template-columns: 1.75fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .studio-grid { grid-template-columns: 1fr; } }
+    #viewport {
+      width: 100%; height: 480px; border-radius: 12px;
+      border: 1px solid var(--border); background: #060b16;
       position: relative; overflow: hidden; touch-action: none;
-    }}
-    .mode-bar {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }}
-    .mode-btn.active-mode {{ background: var(--green); color: #052e16; border-color: var(--green); font-weight: 700; }}
-    .adv-callout {{
+    }
+    #c3d { width: 100%; height: 100%; display: block; }
+    .mode-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .mode-btn.active-mode { background: var(--green); color: #052e16; border-color: var(--green); font-weight: 700; }
+    .adv-callout {
       background: var(--surface2); border-left: 4px solid var(--green);
       border-radius: 8px; padding: 13px; margin-bottom: 12px; font-size: 0.86rem;
-    }}
-    .zoom-controls {{
+    }
+    .zoom-controls {
       position: absolute; bottom: 12px; right: 12px; z-index: 10; display: flex; gap: 6px;
-    }}
-    .hud-tag {{
+    }
+    .hud-tag {
       position: absolute; top: 12px; left: 12px; z-index: 10;
-      background: rgba(15, 23, 42, 0.85); color: #f8fafc;
+      background: rgba(15, 23, 42, 0.88); color: #f8fafc;
       padding: 6px 12px; border-radius: 8px; font-size: 0.78rem;
       border: 1px solid rgba(56, 189, 248, 0.5);
-    }}
+    }
   </style>
 </head>
 <body>
-{nav_html("/model3d")}
+__NAV__
 <div class="wrap" id="studio-root"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
   var raw = sessionStorage.getItem("indiastruct_report");
   var root = document.getElementById("studio-root");
 
-  if (!raw) {{
+  if (!raw) {
     root.innerHTML =
       "<div class='card'><h2>No 3D Model Generated Yet</h2>" +
-      "<p style='color:var(--muted);margin-bottom:14px;'>Run a live site assessment on Page 1 first to generate your site-specific 3D model.</p>" +
+      "<p style='color:var(--muted);margin-bottom:14px;'>Run a live site assessment on Page 1 first so your site-specific 3D model can be generated.</p>" +
       "<a class='btn btn-primary' href='/'>← Go to Site &amp; Map Intake</a></div>";
-  }} else {{
+  } else {
     var d = JSON.parse(raw);
     var m = d.model_3d;
     var rec = d.recommendation;
@@ -1222,21 +1221,22 @@ PAGE_MODEL3D = f"""<!DOCTYPE html>
         "<span class='badge b-ok'>" + m.storeys + " Storeys • " + m.width_m + "m × " + m.depth_m + "m • " + m.capacity + " Occupants</span></h2>" +
         "<div class='mode-bar'>" +
           "<button class='btn mode-btn active-mode' id='m-overview' onclick=\"setMode('overview')\">Material Overview</button>" +
-          "<button class='btn mode-btn' id='m-thermal' onclick=\"setMode('thermal')\">Thermal Shield Advantage</button>" +
-          "<button class='btn mode-btn' id='m-seismic' onclick=\"setMode('seismic')\">Seismic Tremor Test</button>" +
-          "<button class='btn mode-btn' id='m-wind' onclick=\"setMode('wind')\">Wind &amp; Rain Deflection</button>" +
-          "<button class='btn mode-btn' id='m-flood' onclick=\"setMode('flood')\">Flood Plinth Clearance</button>" +
-          "<button class='btn mode-btn' id='m-vastu' onclick=\"setMode('vastu')\">Vastu &amp; Breeze Orientation</button>" +
+          "<button class='btn mode-btn' id='m-thermal' onclick=\"setMode('thermal')\">Thermal Shield</button>" +
+          "<button class='btn mode-btn' id='m-seismic' onclick=\"setMode('seismic')\">Seismic Test</button>" +
+          "<button class='btn mode-btn' id='m-wind' onclick=\"setMode('wind')\">Wind Deflection</button>" +
+          "<button class='btn mode-btn' id='m-flood' onclick=\"setMode('flood')\">Flood Clearance</button>" +
+          "<button class='btn mode-btn' id='m-vastu' onclick=\"setMode('vastu')\">Vastu &amp; Breeze</button>" +
         "</div>" +
       "</div>" +
 
       "<div class='studio-grid'>" +
         "<div id='viewport'>" +
-          "<div class='hud-tag' id='hud-tag'>Drag to Rotate 360° • Pinch or Use +/- to Zoom</div>" +
+          "<canvas id='c3d'></canvas>" +
+          "<div class='hud-tag'>Drag to Rotate 360° • Instant Native 3D Engine</div>" +
           "<div class='zoom-controls'>" +
-            "<button class='btn' onclick='zoomCam(-4)'>+</button>" +
-            "<button class='btn' onclick='zoomCam(4)'>−</button>" +
-            "<button class='btn' onclick='resetCam()'>Reset View</button>" +
+            "<button class='btn' onclick='zoomCam(-5)'>+</button>" +
+            "<button class='btn' onclick='zoomCam(5)'>−</button>" +
+            "<button class='btn' onclick='resetCam()'>Reset</button>" +
           "</div>" +
         "</div>" +
 
@@ -1255,313 +1255,325 @@ PAGE_MODEL3D = f"""<!DOCTYPE html>
       "</div>";
 
     var currentMode = "overview";
-    var camTheta = 0.72, camPhi = 1.05, camRadius = Math.max(24, m.width_m * 1.45 + m.storeys * 2.5);
-    var defaultRadius = camRadius;
+    var W = m.width_m, D = m.depth_m, fH = m.floor_height_m;
+    var plinthH = m.stilt_height_m;
+    var totalWallH = m.storeys * fH;
+    var roofY = plinthH + totalWallH;
+    var lookY = plinthH + totalWallH * 0.45;
 
-    function updateCallout(mode) {{
+    var camTheta = 0.68, camPitch = 0.42;
+    var defaultDist = Math.max(26, Math.max(W, D) * 1.9 + totalWallH * 1.15);
+    var camDist = defaultDist;
+
+    function updateCallout(mode) {
       var box = document.getElementById("adv-callout");
-      if (mode === "overview") {{
-        box.innerHTML = "<strong>3D Engineered Assembly:</strong> Scaled to <strong>" + m.storeys + " storeys</strong> (" + m.width_m + "m × " + m.depth_m + "m footprint) for <strong>" + m.capacity + " occupants</strong>. Built with lightweight " + rec.wall.name + " (-" + rec.wall.weight_reduction_pct + "% dead load vs red brick).";
-      }} else if (mode === "thermal") {{
-        box.innerHTML = "<strong>Thermal Shield Advantage:</strong> Animated golden rays show NASA " + m.solar_kwh + " kWh/m²/day solar flux reflecting off the cool/insulated envelope. Low U-value (" + rec.wall.u_value + " W/m²K) delivers <strong>" + rec.wall.temp_gain_benefit + "</strong> and ~<strong>" + rec.energy_savings_pct + "% energy savings</strong>.";
-      }} else if (mode === "seismic") {{
-        box.innerHTML = "<strong>Seismic Base-Shear Test (" + d.hazards.seismic_tier + "):</strong> Live ground-shake simulation demonstrates how lightweight masonry (-" + rec.wall.weight_reduction_pct + "% mass) paired with " + rec.structure.name + " minimizes lateral inertia and prevents shear failure.";
-      }} else if (mode === "wind") {{
-        box.innerHTML = "<strong>Wind &amp; Rain Deflection (" + d.hazards.wind_tier + "):</strong> Animated cyan streamlines pass smoothly over the " + rec.roof.name + " (peak wind " + m.peak_wind_ms + " m/s), cutting suction uplift and monsoon water ingress.";
-      }} else if (mode === "flood") {{
-        box.innerHTML = "<strong>Flood Protection (" + d.hazards.flood_tier + " Risk):</strong> Animated water surge tests the <strong>" + m.stilt_height_m + " m</strong> raised plinth/stilt deck (" + rec.foundation.name + "), keeping habitable floors dry above riverine surge.";
-      }} else if (mode === "vastu") {{
-        box.innerHTML = "<strong>Vastu &amp; Orientation (" + rec.vastu_plan.mode + "):</strong> Green North-East (Ishan) intake arrows bring cool prevailing breezes inside while the amber South-West thermal mass buffer shields occupants from intense afternoon sun.";
-      }}
-    }}
+      if (mode === "overview") {
+        box.innerHTML = "<strong>3D Engineered Assembly:</strong> Scaled to <strong>" + m.storeys + " storeys</strong> (" + W + "m × " + D + "m) for <strong>" + m.capacity + " occupants</strong>. Built with " + rec.wall.name + " (-" + rec.wall.weight_reduction_pct + "% wall dead load vs red brick).";
+      } else if (mode === "thermal") {
+        box.innerHTML = "<strong>Thermal Shield Advantage:</strong> Golden rays show NASA " + m.solar_kwh + " kWh/m²/day solar flux bouncing off the cool/insulated envelope. Low U-value (" + rec.wall.u_value + " W/m²K) delivers <strong>" + rec.wall.temp_gain_benefit + "</strong> (~<strong>" + rec.energy_savings_pct + "% HVAC savings</strong>).";
+      } else if (mode === "seismic") {
+        box.innerHTML = "<strong>Seismic Base-Shear Test (" + d.hazards.seismic_tier + "):</strong> Live oscillation shows lightweight walls (-" + rec.wall.weight_reduction_pct + "% mass) paired with " + rec.structure.name + " minimizing lateral inertia.";
+      } else if (mode === "wind") {
+        box.innerHTML = "<strong>Wind &amp; Rain Deflection (" + d.hazards.wind_tier + "):</strong> Cyan streamlines glide over the " + rec.roof.name + " (peak wind " + m.peak_wind_ms + " m/s), reducing roof suction uplift and rain ingress.";
+      } else if (mode === "flood") {
+        box.innerHTML = "<strong>Flood Clearance (" + d.hazards.flood_tier + " Risk):</strong> Animated water surge tests the <strong>" + plinthH + " m</strong> plinth/stilt deck (" + rec.foundation.name + "), keeping habitable rooms dry.";
+      } else if (mode === "vastu") {
+        box.innerHTML = "<strong>Vastu &amp; Orientation (" + rec.vastu_plan.mode + "):</strong> Green North-East (Ishan) breeze zone draws cool air inward while the amber South-West thermal shield blocks intense afternoon sun.";
+      }
+    }
 
-    window.setMode = function(mode) {{
+    window.setMode = function(mode) {
       currentMode = mode;
-      document.querySelectorAll(".mode-btn").forEach(function(b) {{ b.classList.remove("active-mode"); }});
+      var btns = document.querySelectorAll(".mode-btn");
+      for (var i = 0; i < btns.length; i++) btns[i].classList.remove("active-mode");
       var btn = document.getElementById("m-" + mode);
       if (btn) btn.classList.add("active-mode");
       updateCallout(mode);
-      if (window.apply3DMode) window.apply3DMode(mode);
-    }};
-
-    window.zoomCam = function(delta) {{
-      camRadius = Math.max(10, Math.min(90, camRadius + delta));
-    }};
-    window.resetCam = function() {{
-      camTheta = 0.72; camPhi = 1.05; camRadius = defaultRadius;
-    }};
-
+    };
+    window.zoomCam = function(delta) { camDist = Math.max(12, Math.min(110, camDist + delta)); };
+    window.resetCam = function() { camTheta = 0.68; camPitch = 0.42; camDist = defaultDist; };
     updateCallout("overview");
 
-    // --- THREE.JS 3D ARCHITECTURAL ENGINE ---
+    // --- ZERO-DEPENDENCY HTML5 CANVAS 3D PROJECTION ENGINE ---
     var vp = document.getElementById("viewport");
-    if (typeof THREE !== "undefined") {{
-      var scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x060b16);
+    var canvas = document.getElementById("c3d");
+    var ctx = canvas.getContext("2d");
+    var cw = 640, ch = 480;
 
-      var camera = new THREE.PerspectiveCamera(45, vp.clientWidth / vp.clientHeight, 0.1, 400);
-      var renderer = new THREE.WebGLRenderer({{ antialias: true }});
-      renderer.setSize(vp.clientWidth, vp.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      vp.appendChild(renderer.domElement);
+    function resizeCanvas() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = vp.clientWidth || 640;
+      ch = vp.clientHeight || 480;
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    setTimeout(resizeCanvas, 120);
+    window.addEventListener("resize", resizeCanvas);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.62));
-      var sunLight = new THREE.DirectionalLight(0xfff3d6, 0.95);
-      sunLight.position.set(24, 38, 18);
-      scene.add(sunLight);
-      var fillLight = new THREE.DirectionalLight(0x60a5fa, 0.35);
-      fillLight.position.set(-22, 16, -20);
-      scene.add(fillLight);
+    function hexToRgb(hex) {
+      var h = (hex || "#cbd5e1").replace("#", "");
+      if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+      var num = parseInt(h, 16);
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
 
-      // Ground Grid & Compass Pad
-      var grid = new THREE.GridHelper(60, 30, 0x334155, 0x1e293b);
-      scene.add(grid);
+    function shadeColor(rgb, factor, alpha) {
+      var r = Math.min(255, Math.max(0, Math.round(rgb[0] * factor)));
+      var g = Math.min(255, Math.max(0, Math.round(rgb[1] * factor)));
+      var b = Math.min(255, Math.max(0, Math.round(rgb[2] * factor)));
+      return "rgba(" + r + "," + g + "," + b + "," + (alpha === undefined ? 1 : alpha) + ")";
+    }
 
-      // Compass Ring (N= -Z, S= +Z, E= +X, W= -X)
-      var ringGeo = new THREE.RingGeometry(Math.max(m.width_m, m.depth_m) * 0.85, Math.max(m.width_m, m.depth_m) * 0.9, 48);
-      var ringMat = new THREE.MeshBasicMaterial({{ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }});
-      var compassRing = new THREE.Mesh(ringGeo, ringMat);
-      compassRing.rotation.x = -Math.PI / 2;
-      compassRing.position.y = 0.04;
-      scene.add(compassRing);
+    var shakeX = 0;
+    function project(x, y, z, applyShake) {
+      var px = x + (applyShake ? shakeX : 0);
+      var cosT = Math.cos(camTheta), sinT = Math.sin(camTheta);
+      var cx = px * cosT - z * sinT;
+      var cz = px * sinT + z * cosT;
+      var ry = y - lookY;
+      var cosP = Math.cos(camPitch), sinP = Math.sin(camPitch);
+      var cy = ry * cosP - cz * sinP;
+      var fz = ry * sinP + cz * cosP;
+      var depth = camDist - fz;
+      if (depth < 1.5) depth = 1.5;
+      var fov = Math.min(cw, ch) * 1.15;
+      var scale = fov / depth;
+      return { sx: cw * 0.5 + cx * scale, sy: ch * 0.54 - cy * scale, fz: fz };
+    }
 
-      // Building Root Group (shakes during Seismic Test)
-      var bldg = new THREE.Group();
-      scene.add(bldg);
+    function drawPoly(pts, fill, stroke, lineW) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].sx, pts[0].sy);
+      for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW || 1; ctx.stroke(); }
+    }
 
-      var W = m.width_m, D = m.depth_m, fH = m.floor_height_m;
-      var plinthH = m.stilt_height_m;
-      var totalWallH = m.storeys * fH;
+    function drawLine3D(a, b, color, width, shake) {
+      var pa = project(a[0], a[1], a[2], shake);
+      var pb = project(b[0], b[1], b[2], shake);
+      ctx.beginPath();
+      ctx.moveTo(pa.sx, pa.sy);
+      ctx.lineTo(pb.sx, pb.sy);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width || 2;
+      ctx.stroke();
+    }
 
-      // 1. Foundation / Stilts
-      var concMat = new THREE.MeshLambertMaterial({{ color: 0x64748b }});
-      if (m.is_stilt) {{
-        // Raised flood-pass RCC columns
-        var colsX = [-W/2 + 0.6, 0, W/2 - 0.6];
-        var colsZ = [-D/2 + 0.6, 0, D/2 - 0.6];
-        colsX.forEach(function(cx) {{
-          colsZ.forEach(function(cz) {{
-            var col = new THREE.Mesh(new THREE.BoxGeometry(0.55, plinthH, 0.55), concMat);
-            col.position.set(cx, plinthH / 2, cz);
-            bldg.add(col);
-          }});
-        }});
-        var deck = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, 0.35, D + 0.4), concMat);
-        deck.position.set(0, plinthH, 0);
-        bldg.add(deck);
-      }} else {{
-        var plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, plinthH, D + 0.6), concMat);
-        plinth.position.set(0, plinthH / 2, 0);
-        bldg.add(plinth);
-      }}
-      // 2. Storeys, Walls, Floor Slabs, Windows & Louvers
-      var wallMat = new THREE.MeshLambertMaterial({{ color: new THREE.Color(m.wall_color) }});
-      var glassMat = new THREE.MeshPhongMaterial({{ color: 0x38bdf8, transparent: true, opacity: 0.72, shininess: 90 }});
-      var slabMat = new THREE.MeshLambertMaterial({{ color: 0x475569 }});
-      var louverMat = new THREE.MeshLambertMaterial({{ color: 0x0f172a }});
-      var braceMat = new THREE.MeshLambertMaterial({{ color: 0xf59e0b }});
+    var wallRgb = hexToRgb(m.wall_color);
+    var slabRgb = [71, 85, 105];
+    var concRgb = [100, 116, 139];
+    var glassRgb = [56, 189, 248];
+    var roofRgb = m.roof_code === "pitched_insulated" ? [14, 165, 233] : (m.roof_code === "pitched_aero" ? [51, 65, 85] : [241, 245, 249]);
 
-      for (var s = 0; s < m.storeys; s++) {{
+    function pushBoxFaces(list, cx, cy, cz, bw, bh, bd, rgb, alpha, addWindows) {
+      var x0 = cx - bw / 2, x1 = cx + bw / 2;
+      var y0 = cy - bh / 2, y1 = cy + bh / 2;
+      var z0 = cz - bd / 2, z1 = cz + bd / 2;
+
+      var sides = [
+        { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], shade: 0.92, winAxis: "z", winVal: z1 + 0.04 },
+        { pts: [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]], shade: 0.72, winAxis: "z", winVal: z0 - 0.04 },
+        { pts: [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]], shade: 0.84, winAxis: "x", winVal: x1 + 0.04 },
+        { pts: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], shade: 0.64, winAxis: "x", winVal: x0 - 0.04 },
+        { pts: [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]], shade: 1.05, winAxis: null }
+      ];
+
+      for (var i = 0; i < sides.length; i++) {
+        var s = sides[i];
+        var proj = s.pts.map(function(p) { return project(p[0], p[1], p[2], true); });
+        // Backface cull in 2D screen space (CCW winding visible)
+        var cross = (proj[1].sx - proj[0].sx) * (proj[2].sy - proj[0].sy) - (proj[1].sy - proj[0].sy) * (proj[2].sx - proj[0].sx);
+        if (cross > 0) continue;
+
+        var zAvg = (proj[0].fz + proj[1].fz + proj[2].fz + proj[3].fz) * 0.25;
+        var decals = [];
+
+        if (addWindows && s.winAxis === "z") {
+          var count = Math.max(2, Math.min(5, Math.floor(bw / 3.2)));
+          for (var w = 0; w < count; w++) {
+            var wx = x0 + (bw / (count + 1)) * (w + 1);
+            var wy0 = y0 + bh * 0.28, wy1 = y0 + bh * 0.74;
+            decals.push({
+              pts: [[wx-0.65,wy0,s.winVal],[wx+0.65,wy0,s.winVal],[wx+0.65,wy1,s.winVal],[wx-0.65,wy1,s.winVal]].map(function(p){ return project(p[0],p[1],p[2],true); }),
+              fill: shadeColor(glassRgb, 0.95, 0.85), stroke: "#0f172a"
+            });
+            // Solar Chajja / Shading overhang strip
+            var syOff = s.winVal > 0 ? s.winVal + 0.35 : s.winVal - 0.35;
+            decals.push({
+              pts: [[wx-0.82,wy1,s.winVal],[wx+0.82,wy1,s.winVal],[wx+0.82,wy1-0.06,syOff],[wx-0.82,wy1-0.06,syOff]].map(function(p){ return project(p[0],p[1],p[2],true); }),
+              fill: "#0f172a", stroke: "#334155"
+            });
+          }
+          // Seismic Cross-Bracing overlay on front facade
+          if (m.is_braced && s.winVal > 0) {
+            decals.push({ line: [project(x0+0.3, y0+0.15, s.winVal+0.06, true), project(x1-0.3, y1-0.15, s.winVal+0.06, true)], color: "#f59e0b" });
+            decals.push({ line: [project(x1-0.3, y0+0.15, s.winVal+0.06, true), project(x0+0.3, y1-0.15, s.winVal+0.06, true)], color: "#f59e0b" });
+          }
+        }
+
+        list.push({
+          zAvg: zAvg, proj: proj,
+          fill: shadeColor(rgb, s.shade, alpha),
+          stroke: "rgba(15,23,42,0.55)",
+          decals: decals
+        });
+      }
+    }
+
+    var dragging = false, prevX = 0, prevY = 0;
+    function onDown(x, y) { dragging = true; prevX = x; prevY = y; }
+    function onMove(x, y) {
+      if (!dragging) return;
+      camTheta -= (x - prevX) * 0.01;
+      camPitch = Math.max(0.08, Math.min(1.15, camPitch + (y - prevY) * 0.008));
+      prevX = x; prevY = y;
+    }
+    vp.addEventListener("mousedown", function(e) { onDown(e.clientX, e.clientY); });
+    window.addEventListener("mousemove", function(e) { onMove(e.clientX, e.clientY); });
+    window.addEventListener("mouseup", function() { dragging = false; });
+    vp.addEventListener("touchstart", function(e) { if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY); });
+    vp.addEventListener("touchmove", function(e) { if (e.touches.length === 1) { e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    vp.addEventListener("touchend", function() { dragging = false; });
+    vp.addEventListener("wheel", function(e) { e.preventDefault(); zoomCam(e.deltaY > 0 ? 3 : -3); }, { passive: false });
+
+    var tClock = 0;
+    function renderFrame() {
+      requestAnimationFrame(renderFrame);
+      tClock += 0.035;
+      if (!dragging && currentMode === "overview") camTheta += 0.004;
+      shakeX = (currentMode === "seismic") ? Math.sin(tClock * 11) * 0.45 : 0;
+
+      // Sky Gradient Background
+      var grad = ctx.createLinearGradient(0, 0, 0, ch);
+      grad.addColorStop(0, "#0b1426");
+      grad.addColorStop(1, "#050914");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // 1. Ground Grid & Compass Labels
+      var gSpan = Math.max(W, D) * 1.15 + 6;
+      for (var g = -gSpan; g <= gSpan; g += 4) {
+        drawLine3D([g, 0, -gSpan], [g, 0, gSpan], "rgba(51,65,85,0.45)", 1, false);
+        drawLine3D([-gSpan, 0, g], [gSpan, 0, g], "rgba(51,65,85,0.45)", 1, false);
+      }
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillStyle = "#38bdf8";
+      var pN = project(0, 0.2, -gSpan - 1.5, false); ctx.fillText("N", pN.sx - 4, pN.sy);
+      var pS = project(0, 0.2, gSpan + 1.5, false);  ctx.fillText("S", pS.sx - 4, pS.sy);
+      var pE = project(gSpan + 1.5, 0.2, 0, false);  ctx.fillText("E", pE.sx - 4, pE.sy);
+      var pW = project(-gSpan - 1.5, 0.2, 0, false); ctx.fillText("W", pW.sx - 4, pW.sy);
+
+      // Vastu Ground Pads (drawn on ground before building)
+      if (currentMode === "vastu") {
+        var nePts = [[0,0.08,-D*0.9],[W*0.9,0.08,-D*0.9],[W*0.9,0.08,0],[0,0.08,0]].map(function(p){ return project(p[0],p[1],p[2],false); });
+        drawPoly(nePts, "rgba(16,185,129,0.38)", "#10b981", 1.5);
+        var swPts = [[-W*0.9,0.08,0],[0,0.08,0],[0,0.08,D*0.9],[-W*0.9,0.08,D*0.9]].map(function(p){ return project(p[0],p[1],p[2],false); });
+        drawPoly(swPts, "rgba(245,158,11,0.35)", "#f59e0b", 1.5);
+      }
+
+      // 2. Collect All 3D Building Faces
+      var faces = [];
+      if (m.is_stilt) {
+        var cX = [-W/2 + 0.7, 0, W/2 - 0.7];
+        var cZ = [-D/2 + 0.7, 0, D/2 - 0.7];
+        for (var ix = 0; ix < cX.length; ix++) {
+          for (var iz = 0; iz < cZ.length; iz++) {
+            pushBoxFaces(faces, cX[ix], plinthH * 0.5, cZ[iz], 0.65, plinthH, 0.65, concRgb, 1, false);
+          }
+        }
+        pushBoxFaces(faces, 0, plinthH, 0, W + 0.5, 0.35, D + 0.5, slabRgb, 1, false);
+      } else {
+        pushBoxFaces(faces, 0, plinthH * 0.5, 0, W + 0.7, plinthH, D + 0.7, concRgb, 1, false);
+      }
+
+      for (var s = 0; s < m.storeys; s++) {
         var yBase = plinthH + s * fH;
-        var core = new THREE.Mesh(new THREE.BoxGeometry(W, fH - 0.2, D), wallMat);
-        core.position.set(0, yBase + (fH - 0.2) / 2, 0);
-        bldg.add(core);
+        pushBoxFaces(faces, 0, yBase + (fH - 0.22) * 0.5, 0, W, fH - 0.22, D, wallRgb, 1, true);
+        pushBoxFaces(faces, 0, yBase + fH - 0.11, 0, W + 0.5, 0.22, D + 0.5, slabRgb, 1, false);
+      }
 
-        var slab = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.22, D + 0.5), slabMat);
-        slab.position.set(0, yBase + fH - 0.1, 0);
-        bldg.add(slab);
+      // 3. Roof Geometry (Pitched Pyramid vs High-SRI Cool Flat Roof)
+      if (m.roof_code === "pitched_aero" || m.roof_code === "pitched_insulated") {
+        var rH = Math.max(2.2, Math.min(W, D) * 0.45 * Math.tan((m.roof_pitch_deg || 25) * Math.PI / 180));
+        var apex = [0, roofY + rH, 0];
+        var rc = [
+          [-W/2 - 0.4, roofY,  D/2 + 0.4],
+          [ W/2 + 0.4, roofY,  D/2 + 0.4],
+          [ W/2 + 0.4, roofY, -D/2 - 0.4],
+          [-W/2 - 0.4, roofY, -D/2 - 0.4]
+        ];
+        var rShades = [0.95, 0.82, 0.68, 0.76];
+        for (var rf = 0; rf < 4; rf++) {
+          var a = rc[rf], b = rc[(rf + 1) % 4];
+          var rp = [project(a[0],a[1],a[2],true), project(b[0],b[1],b[2],true), project(apex[0],apex[1],apex[2],true)];
+          var rz = (rp[0].fz + rp[1].fz + rp[2].fz) / 3;
+          faces.push({ zAvg: rz, proj: rp, fill: shadeColor(roofRgb, rShades[rf], 1), stroke: "rgba(15,23,42,0.7)", decals: [] });
+        }
+      } else {
+        pushBoxFaces(faces, 0, roofY + 0.16, 0, W + 0.35, 0.32, D + 0.35, roofRgb, 1, false);
+      }
 
-        // Glazing bands + solar chajja shading fins on front/back
-        var winCount = Math.max(2, Math.min(6, Math.floor(W / 3.2)));
-        for (var wIdx = 0; wIdx < winCount; wIdx++) {{
-          var xPos = -W/2 + (W / (winCount + 1)) * (wIdx + 1);
-          var winF = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.35, 0.14), glassMat);
-          winF.position.set(xPos, yBase + fH * 0.52, D/2 + 0.03);
-          bldg.add(winF);
+      // Painter's Sort (Farthest to Closest)
+      faces.sort(function(a, b) { return a.zAvg - b.zAvg; });
+      for (var fi = 0; fi < faces.length; fi++) {
+        var f = faces[fi];
+        drawPoly(f.proj, f.fill, f.stroke, 1);
+        for (var di = 0; di < f.decals.length; di++) {
+          var dec = f.decals[di];
+          if (dec.line) {
+            ctx.beginPath();
+            ctx.moveTo(dec.line[0].sx, dec.line[0].sy);
+            ctx.lineTo(dec.line[1].sx, dec.line[1].sy);
+            ctx.strokeStyle = dec.color; ctx.lineWidth = 2.5; ctx.stroke();
+          } else {
+            drawPoly(dec.pts, dec.fill, dec.stroke, 0.8);
+          }
+        }
+      }
 
-          var shade = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 0.55), louverMat);
-          shade.position.set(xPos, yBase + fH * 0.76, D/2 + 0.25);
-          bldg.add(shade);
-
-          var winB = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.35, 0.14), glassMat);
-          winB.position.set(xPos, yBase + fH * 0.52, -D/2 - 0.03);
-          bldg.add(winB);
-        }}
-
-        // Seismic Cross-Bracing / Ductile Frame Columns (highlighted if High/Severe Seismic)
-        if (m.is_braced) {{
-          var diagLen = Math.sqrt(W * W * 0.25 + fH * fH);
-          var ang = Math.atan2(fH, W * 0.5);
-          var b1 = new THREE.Mesh(new THREE.BoxGeometry(diagLen, 0.18, 0.18), braceMat);
-          b1.position.set(0, yBase + fH / 2, D/2 + 0.12);
-          b1.rotation.z = ang;
-          bldg.add(b1);
-
-          var b2 = new THREE.Mesh(new THREE.BoxGeometry(diagLen, 0.18, 0.18), braceMat);
-          b2.position.set(0, yBase + fH / 2, D/2 + 0.12);
-          b2.rotation.z = -ang;
-          bldg.add(b2);
-        }}
-      }}
-
-      // 3. Roof Assembly (Aerodynamic Pitched vs High-SRI Cool Flat)
-      var roofY = plinthH + totalWallH;
-      if (m.roof_code === "pitched_aero" || m.roof_code === "pitched_insulated") {{
-        var rHeight = Math.max(2.0, (Math.min(W, D) * 0.5) * Math.tan(m.roof_pitch_deg * Math.PI / 180));
-        var roofGeo = new THREE.ConeGeometry(Math.sqrt(W*W + D*D) * 0.54, rHeight, 4);
-        var roofMat = new THREE.MeshLambertMaterial({{ color: m.roof_code === "pitched_insulated" ? 0x0ea5e9 : 0x334155 }});
-        var pitched = new THREE.Mesh(roofGeo, roofMat);
-        pitched.position.set(0, roofY + rHeight / 2, 0);
-        pitched.rotation.y = Math.PI / 4;
-        bldg.add(pitched);
-      }} else {{
-        // High-SRI Reflective Cool Roof Membrane
-        var coolRoof = new THREE.Mesh(
-          new THREE.BoxGeometry(W + 0.3, 0.28, D + 0.3),
-          new THREE.MeshPhongMaterial({{ color: 0xf8fafc, emissive: 0x1e293b, shininess: 100 }})
-        );
-        coolRoof.position.set(0, roofY + 0.14, 0);
-        bldg.add(coolRoof);
-      }}
-
-      // 4. Advantage Overlays (Toggled by Mode Buttons)
-      // A) Thermal Solar Reflection Rays
-      var thermalGrp = new THREE.Group();
-      var rayMat = new THREE.MeshBasicMaterial({{ color: 0xfbbf24 }});
-      for (var rx = -W/3; rx <= W/3; rx += W/3) {{
-        var inc = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 7, 8), rayMat);
-        inc.position.set(rx - 2.2, roofY + 4.2, 0);
-        inc.rotation.z = -0.55;
-        thermalGrp.add(inc);
-        var refl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.5, 8), new THREE.MeshBasicMaterial({{ color: 0x38bdf8 }}));
-        refl.position.set(rx + 2.2, roofY + 4.2, 0);
-        refl.rotation.z = 0.55;
-        thermalGrp.add(refl);
-      }}
-      thermalGrp.visible = false;
-      scene.add(thermalGrp);
-
-      // B) Wind Deflection Streamlines
-      var windGrp = new THREE.Group();
-      var windMat = new THREE.MeshBasicMaterial({{ color: 0x22d3ee }});
-      var windArrows = [];
-      for (var wy = 0; wy < 5; wy++) {{
-        var wBar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.5, 8), windMat);
-        wBar.rotation.z = Math.PI / 2;
-        wBar.position.set(-W - 4 + wy * 3, plinthH + (wy % 3) * (totalWallH / 2.2) + 1.5, (wy - 2) * (D * 0.32));
-        windGrp.add(wBar);
-        windArrows.push(wBar);
-      }}
-      windGrp.visible = false;
-      scene.add(windGrp);
-
-      // C) Floodwater Surge Plane
-      var waterMat = new THREE.MeshPhongMaterial({{ color: 0x0284c7, transparent: true, opacity: 0.62, shininess: 100 }});
-      var waterMesh = new THREE.Mesh(new THREE.BoxGeometry(58, 0.15, 58), waterMat);
-      waterMesh.position.y = 0.2;
-      waterMesh.visible = false;
-      scene.add(waterMesh);
-
-      // D) Vastu Orientation Zones (Green NE Breeze Zone, Amber SW Thermal Shield)
-      var vastuGrp = new THREE.Group();
-      var nePad = new THREE.Mesh(
-        new THREE.BoxGeometry(W * 0.55, 0.12, D * 0.55),
-        new THREE.MeshBasicMaterial({{ color: 0x10b981, transparent: true, opacity: 0.45 }})
-      );
-      nePad.position.set(W * 0.42, 0.08, -D * 0.42);
-      vastuGrp.add(nePad);
-
-      var swShield = new THREE.Mesh(
-        new THREE.BoxGeometry(W * 0.55, totalWallH, 0.3),
-        new THREE.MeshBasicMaterial({{ color: 0xf59e0b, transparent: true, opacity: 0.55 }})
-      );
-      swShield.position.set(-W * 0.25, plinthH + totalWallH / 2, D/2 + 0.45);
-      vastuGrp.add(swShield);
-      vastuGrp.visible = false;
-      scene.add(vastuGrp);
-
-      window.apply3DMode = function(mode) {{
-        thermalGrp.visible = (mode === "thermal");
-        windGrp.visible = (mode === "wind");
-        waterMesh.visible = (mode === "flood");
-        vastuGrp.visible = (mode === "vastu");
-        bldg.position.x = 0;
-        bldg.rotation.z = 0;
-      }};
-      // Touch + Mouse Orbit Rotation
-      var dragging = false, prevX = 0, prevY = 0;
-      function onDown(x, y) {{ dragging = true; prevX = x; prevY = y; }}
-      function onMove(x, y) {{
-        if (!dragging) return;
-        camTheta -= (x - prevX) * 0.008;
-        camPhi = Math.max(0.25, Math.min(1.48, camPhi - (y - prevY) * 0.008));
-        prevX = x; prevY = y;
-      }}
-      vp.addEventListener("mousedown", function(e) {{ onDown(e.clientX, e.clientY); }});
-      window.addEventListener("mousemove", function(e) {{ onMove(e.clientX, e.clientY); }});
-      window.addEventListener("mouseup", function() {{ dragging = false; }});
-      vp.addEventListener("touchstart", function(e) {{ if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY); }});
-      vp.addEventListener("touchmove", function(e) {{ if (e.touches.length === 1) {{ e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); }} }}, {{ passive: false }});
-      vp.addEventListener("touchend", function() {{ dragging = false; }});
-      vp.addEventListener("wheel", function(e) {{ e.preventDefault(); zoomCam(e.deltaY > 0 ? 2.5 : -2.5); }}, {{ passive: false }});
-
-      window.addEventListener("resize", function() {{
-        camera.aspect = vp.clientWidth / vp.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(vp.clientWidth, vp.clientHeight);
-      }});
-
-      var clockT = 0;
-      function animate() {{
-        requestAnimationFrame(animate);
-        clockT += 0.03;
-
-        if (!dragging && currentMode === "overview") camTheta += 0.003;
-
-        // Mode-specific live physics animations
-        if (currentMode === "seismic") {{
-          bldg.position.x = Math.sin(clockT * 10) * 0.35;
-          bldg.rotation.z = Math.sin(clockT * 10) * 0.015;
-        }} else {{
-          bldg.position.x = 0;
-          bldg.rotation.z = 0;
-        }}
-
-        if (currentMode === "wind") {{
-          windArrows.forEach(function(a) {{
-            a.position.x += 0.25;
-            if (a.position.x > W + 5) a.position.x = -W - 5;
-          }});
-        }}
-
-        if (currentMode === "flood") {{
-          var maxSafeWater = Math.max(0.4, plinthH - 0.35);
-          waterMesh.position.y = maxSafeWater * (0.55 + 0.45 * Math.sin(clockT * 1.4));
-        }}
-
-        var lookY = plinthH + totalWallH * 0.45;
-        camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
-        camera.position.y = lookY + camRadius * Math.cos(camPhi);
-        camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
-        camera.lookAt(0, lookY, 0);
-        renderer.render(scene, camera);
-      }}
-      animate();
-    }} else {{
-      // Pure HTML5 2D/Isometric Fallback if Three.js CDN is unreachable
-      var c = document.createElement("canvas");
-      c.width = vp.clientWidth; c.height = 500;
-      vp.appendChild(c);
-      var ctx = c.getContext("2d");
-      ctx.fillStyle = "#0b1120"; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = "#38bdf8"; ctx.font = "16px sans-serif";
-      ctx.fillText("Offline Isometric Renderer — " + m.storeys + " Storeys (" + rec.wall.name + ")", 24, 48);
-    }}
-  }}
+      // 4. Mode-Specific Animated Physics Overlays
+      if (currentMode === "thermal") {
+        var pulse = (tClock * 1.4) % 1;
+        for (var rx = -W * 0.3; rx <= W * 0.31; rx += W * 0.3) {
+          drawLine3D([rx - 4, roofY + 6.5, 0], [rx, roofY + 0.5, 0], "#fbbf24", 2.5, true);
+          drawLine3D([rx, roofY + 0.5, 0], [rx + 4 * pulse + 1.5, roofY + 0.5 + 5 * pulse + 1.5, 0], "#38bdf8", 2.5, true);
+        }
+      } else if (currentMode === "wind") {
+        for (var wi = 0; wi < 5; wi++) {
+          var phase = ((tClock * 4.5 + wi * 3.8) % (W + 14)) - (W * 0.5 + 7);
+          var wy = plinthH + (wi % 3) * (totalWallH * 0.38) + 1.2;
+          var wz = (wi - 2) * (D * 0.28);
+          var lift = (Math.abs(phase) < W * 0.6) ? 2.4 : 0;
+          drawLine3D([phase - 3.2, wy, wz], [phase, wy + lift, wz], "#22d3ee", 2.5, false);
+        }
+      } else if (currentMode === "flood") {
+        var maxSafe = Math.max(0.35, plinthH - 0.35);
+        var waterY = maxSafe * (0.55 + 0.45 * Math.sin(tClock * 1.5));
+        var wPts = [[-gSpan,waterY,-gSpan],[gSpan,waterY,-gSpan],[gSpan,waterY,gSpan],[-gSpan,waterY,gSpan]].map(function(p){ return project(p[0],p[1],p[2],false); });
+        drawPoly(wPts, "rgba(2,132,199,0.52)", "#38bdf8", 1.5);
+      } else if (currentMode === "vastu") {
+        var shift = (tClock * 2.5) % 4;
+        drawLine3D([W*0.8 - shift, 1.5, -D*0.8 + shift], [W*0.4 - shift, 1.5, -D*0.4 + shift], "#10b981", 3, false);
+        drawLine3D([W*0.7 - shift, 3.2, -D*0.7 + shift], [W*0.3 - shift, 3.2, -D*0.3 + shift], "#10b981", 3, false);
+      }
+    }
+    renderFrame();
+  }
 </script>
 </body>
 </html>
-"""
+""".replace("__SHARED_CSS__", SHARED_CSS).replace("__NAV__", nav_html("/model3d"))
+
+        
+
+      
+
+      
+ 
 
 # ============================================================================
 # HTTP ROUTER
