@@ -1169,19 +1169,24 @@ PAGE_MODEL3D = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IndiaStruct AI — Page 3: 3D Advantage Studio</title>
+  <title>IndiaStruct AI — Page 3: 3D Exterior &amp; Inside Vastu Studio</title>
   <style>
     __SHARED_CSS__
     .studio-grid { display: grid; grid-template-columns: 1.75fr 1fr; gap: 16px; }
     @media (max-width: 960px) { .studio-grid { grid-template-columns: 1fr; } }
     #viewport {
-      width: 100%; height: 480px; border-radius: 12px;
+      width: 100%; height: 500px; border-radius: 12px;
       border: 1px solid var(--border); background: #060b16;
       position: relative; overflow: hidden; touch-action: none;
     }
     #c3d { width: 100%; height: 100%; display: block; }
-    .mode-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .mode-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .mode-btn.active-mode { background: var(--green); color: #052e16; border-color: var(--green); font-weight: 700; }
+    .interior-bar {
+      display: none; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+      padding: 8px 10px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--border);
+      align-items: center;
+    }
     .adv-callout {
       background: var(--surface2); border-left: 4px solid var(--green);
       border-radius: 8px; padding: 13px; margin-bottom: 12px; font-size: 0.86rem;
@@ -1208,7 +1213,7 @@ __NAV__
   if (!raw) {
     root.innerHTML =
       "<div class='card'><h2>No 3D Model Generated Yet</h2>" +
-      "<p style='color:var(--muted);margin-bottom:14px;'>Run a live site assessment on Page 1 first so your site-specific 3D model can be generated.</p>" +
+      "<p style='color:var(--muted);margin-bottom:14px;'>Run a live site assessment on Page 1 first so your site-specific 3D exterior and interior Vastu model can be generated.</p>" +
       "<a class='btn btn-primary' href='/'>← Go to Site &amp; Map Intake</a></div>";
   } else {
     var d = JSON.parse(raw);
@@ -1217,22 +1222,30 @@ __NAV__
 
     root.innerHTML =
       "<div class='card' style='margin-bottom:12px;'>" +
-        "<h2><span>Interactive 3D Material Advantage Studio — " + d.location.name + "</span>" +
+        "<h2><span>Interactive 3D Exterior &amp; Inside Vastu Studio — " + d.location.name + "</span>" +
         "<span class='badge b-ok'>" + m.storeys + " Storeys • " + m.width_m + "m × " + m.depth_m + "m • " + m.capacity + " Occupants</span></h2>" +
         "<div class='mode-bar'>" +
-          "<button class='btn mode-btn active-mode' id='m-overview' onclick=\"setMode('overview')\">Material Overview</button>" +
+          "<button class='btn mode-btn active-mode' id='m-overview' onclick=\"setMode('overview')\">Exterior Overview</button>" +
+          "<button class='btn mode-btn' id='m-interior' onclick=\"setMode('interior')\">Inside View (Vastu Kitchen)</button>" +
           "<button class='btn mode-btn' id='m-thermal' onclick=\"setMode('thermal')\">Thermal Shield</button>" +
           "<button class='btn mode-btn' id='m-seismic' onclick=\"setMode('seismic')\">Seismic Test</button>" +
           "<button class='btn mode-btn' id='m-wind' onclick=\"setMode('wind')\">Wind Deflection</button>" +
           "<button class='btn mode-btn' id='m-flood' onclick=\"setMode('flood')\">Flood Clearance</button>" +
           "<button class='btn mode-btn' id='m-vastu' onclick=\"setMode('vastu')\">Vastu &amp; Breeze</button>" +
         "</div>" +
+        "<div class='interior-bar' id='interior-bar'>" +
+          "<span style='font-size:0.78rem;color:var(--muted);font-weight:700;margin-right:4px;'>INSIDE CAMERA:</span>" +
+          "<button class='btn' style='padding:5px 10px;font-size:0.78rem;' onclick=\"focusRoom('kitchen')\">Look at SE Kitchen (Agni)</button>" +
+          "<button class='btn' style='padding:5px 10px;font-size:0.78rem;' onclick=\"focusRoom('living')\">Look at NE Living (Ishan)</button>" +
+          "<button class='btn' style='padding:5px 10px;font-size:0.78rem;' onclick=\"focusRoom('bedroom')\">Look at SW Master</button>" +
+          "<button class='btn' style='padding:5px 10px;font-size:0.78rem;' onclick=\"focusRoom('dining')\">Look at NW Dining</button>" +
+        "</div>" +
       "</div>" +
 
       "<div class='studio-grid'>" +
         "<div id='viewport'>" +
           "<canvas id='c3d'></canvas>" +
-          "<div class='hud-tag'>Drag to Rotate 360° • Instant Native 3D Engine</div>" +
+          "<div class='hud-tag' id='hud-tag'>Drag to Rotate 360° • Instant Native 3D Engine</div>" +
           "<div class='zoom-controls'>" +
             "<button class='btn' onclick='zoomCam(-5)'>+</button>" +
             "<button class='btn' onclick='zoomCam(5)'>−</button>" +
@@ -1261,13 +1274,44 @@ __NAV__
     var roofY = plinthH + totalWallH;
     var lookY = plinthH + totalWallH * 0.45;
 
+    // Exterior Camera State
     var camTheta = 0.68, camPitch = 0.42;
     var defaultDist = Math.max(26, Math.max(W, D) * 1.9 + totalWallH * 1.15);
     var camDist = defaultDist;
 
+    // Interior First-Person Camera State (Inside Ground Floor)
+    var roomW = Math.max(9.0, Math.min(14.0, W));
+    var roomD = Math.max(8.0, Math.min(12.0, D));
+    var roomH = 3.2;
+    var inCam = { x: -roomW * 0.14, y: 1.65, z: -roomD * 0.14 };
+    var inYaw = Math.PI * 0.25;   // 45 deg -> facing South-East (Agni Kitchen)
+    var inPitch = -0.14;
+    var inFovScale = 0.88;
+
+    window.focusRoom = function(zone) {
+      if (zone === "kitchen") {
+        inCam = { x: -roomW * 0.14, y: 1.65, z: -roomD * 0.14 };
+        inYaw = Math.PI * 0.25; inPitch = -0.14;
+      } else if (zone === "living") {
+        inCam = { x: -roomW * 0.14, y: 1.65, z: roomD * 0.14 };
+        inYaw = Math.PI * 0.75; inPitch = -0.08;
+      } else if (zone === "bedroom") {
+        inCam = { x: roomW * 0.14, y: 1.65, z: -roomD * 0.14 };
+        inYaw = -Math.PI * 0.25; inPitch = -0.12;
+      } else if (zone === "dining") {
+        inCam = { x: roomW * 0.14, y: 1.65, z: roomD * 0.14 };
+        inYaw = -Math.PI * 0.75; inPitch = -0.10;
+      }
+    };
+
     function updateCallout(mode) {
       var box = document.getElementById("adv-callout");
-      if (mode === "overview") {
+      if (mode === "interior") {
+        box.innerHTML =
+          "<strong>Inside Vastu Kitchen (South-East / Agni Corner):</strong> " +
+          "The L-shaped granite platform is anchored in the <strong>South-East (+X, +Z)</strong> quadrant with the <strong>gas stove on the East wall</strong> (cook faces East per Vastu) beneath a dedicated exhaust hood to expel cooking heat outdoors. " +
+          "The water sink sits separated toward the NE counter end, while the open <strong>Brahmasthan</strong> center and <strong>NE glazed living zone</strong> pull cool cross-breezes through the room.";
+      } else if (mode === "overview") {
         box.innerHTML = "<strong>3D Engineered Assembly:</strong> Scaled to <strong>" + m.storeys + " storeys</strong> (" + W + "m × " + D + "m) for <strong>" + m.capacity + " occupants</strong>. Built with " + rec.wall.name + " (-" + rec.wall.weight_reduction_pct + "% wall dead load vs red brick).";
       } else if (mode === "thermal") {
         box.innerHTML = "<strong>Thermal Shield Advantage:</strong> Golden rays show NASA " + m.solar_kwh + " kWh/m²/day solar flux bouncing off the cool/insulated envelope. Low U-value (" + rec.wall.u_value + " W/m²K) delivers <strong>" + rec.wall.temp_gain_benefit + "</strong> (~<strong>" + rec.energy_savings_pct + "% HVAC savings</strong>).";
@@ -1288,22 +1332,47 @@ __NAV__
       for (var i = 0; i < btns.length; i++) btns[i].classList.remove("active-mode");
       var btn = document.getElementById("m-" + mode);
       if (btn) btn.classList.add("active-mode");
+
+      var ibar = document.getElementById("interior-bar");
+      var hud = document.getElementById("hud-tag");
+      if (mode === "interior") {
+        ibar.style.display = "flex";
+        hud.textContent = "INSIDE VIEW: Drag to Look 360° • Tap Zone Buttons Above";
+        focusRoom("kitchen");
+      } else {
+        ibar.style.display = "none";
+        hud.textContent = "Drag to Rotate 360° • Instant Native 3D Engine";
+      }
       updateCallout(mode);
     };
-    window.zoomCam = function(delta) { camDist = Math.max(12, Math.min(110, camDist + delta)); };
-    window.resetCam = function() { camTheta = 0.68; camPitch = 0.42; camDist = defaultDist; };
+
+    window.zoomCam = function(delta) {
+      if (currentMode === "interior") {
+        inFovScale = Math.max(0.55, Math.min(1.45, inFovScale - delta * 0.025));
+      } else {
+        camDist = Math.max(12, Math.min(110, camDist + delta));
+      }
+    };
+    window.resetCam = function() {
+      if (currentMode === "interior") {
+        inFovScale = 0.88;
+        focusRoom("kitchen");
+      } else {
+        camTheta = 0.68; camPitch = 0.42; camDist = defaultDist;
+      }
+    };
     updateCallout("overview");
 
-    // --- ZERO-DEPENDENCY HTML5 CANVAS 3D PROJECTION ENGINE ---
+    // --- ZERO-DEPENDENCY HTML5 CANVAS 3D ENGINE (EXTERIOR + INTERIOR) ---
     var vp = document.getElementById("viewport");
     var canvas = document.getElementById("c3d");
     var ctx = canvas.getContext("2d");
-    var cw = 640, ch = 480;
+    var cw = 640, ch = 500;
 
     function resizeCanvas() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       cw = vp.clientWidth || 640;
-      ch = vp.clientHeight || 480;
+      ch = vp.clientHeight || 500;
       canvas.width = Math.round(cw * dpr);
       canvas.height = Math.round(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1326,6 +1395,260 @@ __NAV__
       return "rgba(" + r + "," + g + "," + b + "," + (alpha === undefined ? 1 : alpha) + ")";
     }
 
+    function drawPoly(pts, fill, stroke, lineW) {
+      if (!pts || pts.length < 3) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].sx, pts[0].sy);
+      for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW || 1; ctx.stroke(); }
+    }
+
+    // =========================================================================
+    // INTERIOR FIRST-PERSON 3D RENDERER (WITH NEAR-PLANE CLIPPING & VASTU ZONES)
+    // =========================================================================
+    function toInteriorCam(p) {
+      var dx = p[0] - inCam.x, dy = p[1] - inCam.y, dz = p[2] - inCam.z;
+      var cosY = Math.cos(inYaw), sinY = Math.sin(inYaw);
+      var rx = dx * (-cosY) + dz * sinY;
+      var tz = dx * sinY + dz * cosY;
+      var cosP = Math.cos(inPitch), sinP = Math.sin(inPitch);
+      var ry = dy * cosP - tz * sinP;
+      var rz = dy * sinP + tz * cosP;
+      return { x: rx, y: ry, z: rz };
+    }
+
+    function clipNear(camPts, nearZ) {
+      var out = [];
+      for (var i = 0; i < camPts.length; i++) {
+        var a = camPts[i];
+        var b = camPts[(i + 1) % camPts.length];
+        var aIn = a.z >= nearZ, bIn = b.z >= nearZ;
+        if (aIn) out.push(a);
+        if (aIn !== bIn) {
+          var t = (nearZ - a.z) / (b.z - a.z);
+          out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: nearZ });
+        }
+      }
+      return out;
+    }
+
+    function projectInteriorPoly(worldPts) {
+      var camPts = worldPts.map(toInteriorCam);
+      var clipped = clipNear(camPts, 0.28);
+      if (clipped.length < 3) return null;
+      var fov = Math.min(cw, ch) * inFovScale;
+      var sumZ = 0;
+      var screenPts = [];
+      for (var i = 0; i < clipped.length; i++) {
+        var c = clipped[i];
+        sumZ += c.z;
+        screenPts.push({ sx: cw * 0.5 + (c.x / c.z) * fov, sy: ch * 0.5 - (c.y / c.z) * fov });
+      }
+      return { pts: screenPts, avgZ: sumZ / clipped.length };
+    }
+
+    function projectInteriorPoint(p) {
+      var c = toInteriorCam(p);
+      if (c.z < 0.35) return null;
+      var fov = Math.min(cw, ch) * inFovScale;
+      return { sx: cw * 0.5 + (c.x / c.z) * fov, sy: ch * 0.5 - (c.y / c.z) * fov, z: c.z };
+    }
+
+    function pushInteriorBox(list, cx, cy, cz, bw, bh, bd, rgb, strokeCol) {
+      var x0 = cx - bw / 2, x1 = cx + bw / 2;
+      var y0 = cy - bh / 2, y1 = cy + bh / 2;
+      var z0 = cz - bd / 2, z1 = cz + bd / 2;
+      var quads = [
+        { p: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], sh: 0.92 },
+        { p: [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]], sh: 0.78 },
+        { p: [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]], sh: 0.85 },
+        { p: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], sh: 0.72 },
+        { p: [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]], sh: 1.05 }
+      ];
+      for (var i = 0; i < quads.length; i++) {
+        var pr = projectInteriorPoly(quads[i].p);
+        if (!pr) continue;
+        list.push({ avgZ: pr.avgZ, pts: pr.pts, fill: shadeColor(rgb, quads[i].sh, 1), stroke: strokeCol || "rgba(15,23,42,0.55)" });
+      }
+    }
+
+    function renderInterior(tClock) {
+      var hw = roomW * 0.5, hd = roomD * 0.5;
+      ctx.fillStyle = "#0b1120";
+      ctx.fillRect(0, 0, cw, ch);
+
+      // 1. Room Shell: Floor, Ceiling, and 4 Interior Walls
+      var shell = [
+        // Floor
+        { p: [[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd]], fill: "#1e293b", stroke: "#334155" },
+        // Ceiling
+        { p: [[-hw,roomH,-hd],[hw,roomH,-hd],[hw,roomH,hd],[-hw,roomH,hd]], fill: "#111827", stroke: "#1f2937" },
+        // East Wall (+X) — Morning Sun & Vastu Kitchen Stove Wall
+        { p: [[hw,0,-hd],[hw,0,hd],[hw,roomH,hd],[hw,roomH,-hd]], fill: "#334155", stroke: "#475569" },
+        // South Wall (+Z) — Agni/Nairutya Thermal Wall
+        { p: [[-hw,0,hd],[hw,0,hd],[hw,roomH,hd],[-hw,roomH,hd]], fill: "#283548", stroke: "#475569" },
+        // West Wall (-X) — Heavy SW Thermal Mass Buffer
+        { p: [[-hw,0,-hd],[-hw,0,hd],[-hw,roomH,hd],[-hw,roomH,-hd]], fill: "#243042", stroke: "#475569" },
+        // North Wall (-Z) — Cool Glazed Ishan Wall
+        { p: [[-hw,0,-hd],[hw,0,-hd],[hw,roomH,-hd],[-hw,roomH,-hd]], fill: "#38475c", stroke: "#475569" }
+      ];
+      for (var s = 0; s < shell.length; s++) {
+        var sp = projectInteriorPoly(shell[s].p);
+        if (sp) drawPoly(sp.pts, shell[s].fill, shell[s].stroke, 1.2);
+      }
+
+      // Floor Tile Grid & Vastu Quadrant Floor Tints
+      var floorZones = [
+        // SE Agni Kitchen Tile Tint (+X, +Z)
+        { p: [[0.3,0.01,0.3],[hw-0.05,0.01,0.3],[hw-0.05,0.01,hd-0.05],[0.3,0.01,hd-0.05]], fill: "rgba(249,115,22,0.18)", stroke: "rgba(249,115,22,0.5)" },
+        // NE Ishan Living / Cool Breeze Tint (+X, -Z)
+        { p: [[0.3,0.01,-hd+0.05],[hw-0.05,0.01,-hd+0.05],[hw-0.05,0.01,-0.3],[0.3,0.01,-0.3]], fill: "rgba(16,185,129,0.16)", stroke: "rgba(16,185,129,0.45)" },
+        // SW Master Bedroom Tint (-X, +Z)
+        { p: [[-hw+0.05,0.01,0.3],[-0.3,0.01,0.3],[-0.3,0.01,hd-0.05],[-hw+0.05,0.01,hd-0.05]], fill: "rgba(245,158,11,0.14)", stroke: "rgba(245,158,11,0.4)" },
+        // Brahmasthan Open Center Skylight Ring
+        { p: [[-1.1,roomH-0.02,-1.1],[1.1,roomH-0.02,-1.1],[1.1,roomH-0.02,1.1],[-1.1,roomH-0.02,1.1]], fill: "rgba(56,189,248,0.28)", stroke: "#38bdf8" }
+      ];
+      for (var fz = 0; fz < floorZones.length; fz++) {
+        var fp = projectInteriorPoly(floorZones[fz].p);
+        if (fp) drawPoly(fp.pts, floorZones[fz].fill, floorZones[fz].stroke, 1.2);
+      }
+
+      // Wall Windows (NE Cool Breeze Glazing on North & East walls + Kitchen Exhaust Window)
+      var wallWindows = [
+        // North Wall NE Window
+        [[0.8, 1.0, -hd+0.03], [hw-0.8, 1.0, -hd+0.03], [hw-0.8, 2.45, -hd+0.03], [0.8, 2.45, -hd+0.03]],
+        // East Wall NE Window
+        [[hw-0.03, 1.0, -hd+0.8], [hw-0.03, 1.0, -0.7], [hw-0.03, 2.45, -0.7], [hw-0.03, 2.45, -hd+0.8]],
+        // East Wall Kitchen Ventilation Window above Counter
+        [[hw-0.03, 1.35, 0.8], [hw-0.03, 1.35, hd-1.1], [hw-0.03, 2.2, hd-1.1], [hw-0.03, 2.2, 0.8]]
+      ];
+      for (var wi = 0; wi < wallWindows.length; wi++) {
+        var wp = projectInteriorPoly(wallWindows[wi]);
+        if (wp) drawPoly(wp.pts, "rgba(56,189,248,0.48)", "#7dd3fc", 2);
+      }
+
+      // 2. Interior 3D Furniture & Vastu Kitchen Assembly (Painter-Sorted)
+      var items = [];
+      var kLenZ = hd - 0.5;
+      var kLenX = hw - 1.1;
+
+      // --- SOUTH-EAST (AGNI) VASTU KITCHEN ---
+      // East Counter Base (Cook faces East +X per Vastu)
+      pushInteriorBox(items, hw - 0.42, 0.44, 0.5 + kLenZ * 0.5, 0.8, 0.88, kLenZ, [71, 85, 105]);
+      // East Granite Countertop
+      pushInteriorBox(items, hw - 0.43, 0.90, 0.5 + kLenZ * 0.5, 0.86, 0.06, kLenZ + 0.04, [30, 41, 59], "#94a3b8");
+
+      // South Counter Base (L-shape return along South Wall +Z)
+      pushInteriorBox(items, 0.8 + kLenX * 0.5, 0.44, hd - 0.42, kLenX, 0.88, 0.8, [71, 85, 105]);
+      pushInteriorBox(items, 0.8 + kLenX * 0.5, 0.90, hd - 0.43, kLenX + 0.04, 0.06, 0.86, [30, 41, 59], "#94a3b8");
+
+      // Gas Stove Hob on East Counter (Agni Fire — East-facing cooking!)
+      var stoveZ = hd - 1.55;
+      pushInteriorBox(items, hw - 0.42, 0.96, stoveZ, 0.55, 0.06, 0.92, [15, 23, 42], "#fb923c");
+      // Animated Glowing Burners
+      var flamePulse = 0.8 + 0.2 * Math.sin(tClock * 8);
+      pushInteriorBox(items, hw - 0.42, 1.01, stoveZ - 0.22, 0.22, 0.03, 0.22, [Math.round(249*flamePulse), 115, 22]);
+      pushInteriorBox(items, hw - 0.42, 1.01, stoveZ + 0.22, 0.22, 0.03, 0.22, [Math.round(249*flamePulse), 115, 22]);
+
+      // Overhead Heat-Exhaust Chimney Hood above East Stove
+      pushInteriorBox(items, hw - 0.42, 2.28, stoveZ, 0.65, 0.24, 1.05, [100, 116, 139]);
+      pushInteriorBox(items, hw - 0.25, 2.75, stoveZ, 0.32, 0.72, 0.36, [148, 163, 184]);
+
+      // Water Sink separated at North-East end of East Counter (Fire-Water separation per Vastu)
+      pushInteriorBox(items, hw - 0.42, 0.94, 0.95, 0.50, 0.05, 0.65, [56, 189, 248], "#e0f2fe");
+
+      // Overhead Storage Cabinets on South Wall
+      pushInteriorBox(items, 1.1 + kLenX * 0.42, 2.35, hd - 0.22, kLenX * 0.75, 0.72, 0.40, [146, 110, 74]);
+
+      // Low Kitchen Island / Partition Divider (Separating SE Kitchen from Center Brahmasthan)
+      pushInteriorBox(items, 0.55, 0.52, 0.55 + kLenZ * 0.32, 0.22, 1.04, kLenZ * 0.65, [100, 116, 139]);
+
+      // --- NORTH-EAST (ISHAN) LIVING / COOL BREEZE ZONE ---
+      // Sofa facing East/North open glazing
+      pushInteriorBox(items, hw * 0.48, 0.28, -hd * 0.52, 2.1, 0.52, 0.85, [16, 185, 129]);
+      pushInteriorBox(items, hw * 0.48, 0.68, -hd * 0.52 + 0.35, 2.1, 0.45, 0.16, [5, 150, 105]);
+      // Coffee Table
+      pushInteriorBox(items, hw * 0.48, 0.22, -hd * 0.78, 1.2, 0.38, 0.6, [180, 140, 95]);
+
+      // --- SOUTH-WEST (NAIRUTYA) MASTER BEDROOM ZONE ---
+      // Bed anchored against heavy South/West thermal-mass wall
+      pushInteriorBox(items, -hw * 0.52, 0.28, hd * 0.52, 2.1, 0.50, 1.9, [99, 102, 241]);
+      pushInteriorBox(items, -hw * 0.52, 0.65, hd * 0.52 + 0.86, 2.1, 0.65, 0.14, [79, 70, 229]);
+      // Wardrobe along West Thermal Buffer Wall
+      pushInteriorBox(items, -hw + 0.35, 1.15, hd * 0.55, 0.65, 2.3, 1.8, [120, 90, 62]);
+
+      // --- NORTH-WEST (VAYAVYA) DINING ZONE ---
+      pushInteriorBox(items, -hw * 0.52, 0.76, -hd * 0.52, 1.8, 0.08, 1.1, [194, 155, 108]);
+      pushInteriorBox(items, -hw * 0.52, 0.38, -hd * 0.52, 0.25, 0.74, 0.25, [71, 85, 105]);
+
+      // Sort farthest to closest (descending avgZ)
+      items.sort(function(a, b) { return b.avgZ - a.avgZ; });
+      for (var ii = 0; ii < items.length; ii++) {
+        drawPoly(items[ii].pts, items[ii].fill, items[ii].stroke, 1);
+      }
+
+      // 3. Floating 3D Zone & Vastu Labels
+      var labels = [
+        { pos: [hw - 0.5, 1.55, stoveZ], text: "SE KITCHEN (AGNI) • EAST-FACING STOVE", col: "#fb923c" },
+        { pos: [hw - 0.5, 1.35, 0.95], text: "SINK (NE END)", col: "#38bdf8" },
+        { pos: [hw * 0.48, 1.45, -hd * 0.52], text: "NE LIVING • COOL BREEZE", col: "#34d399" },
+        { pos: [-hw * 0.52, 1.35, hd * 0.52], text: "SW MASTER • THERMAL BUFFER", col: "#fbbf24" },
+        { pos: [-hw * 0.52, 1.35, -hd * 0.52], text: "NW DINING (VAYAVYA)", col: "#cbd5e1" }
+      ];
+      ctx.font = "bold 11px sans-serif";
+      for (var li = 0; li < labels.length; li++) {
+        var lp = projectInteriorPoint(labels[li].pos);
+        if (lp && lp.sx > 20 && lp.sx < cw - 20 && lp.sy > 30 && lp.sy < ch - 20) {
+          var tw = ctx.measureText(labels[li].text).width;
+          ctx.fillStyle = "rgba(15,23,42,0.82)";
+          ctx.fillRect(lp.sx - tw / 2 - 6, lp.sy - 12, tw + 12, 18);
+          ctx.fillStyle = labels[li].col;
+          ctx.fillText(labels[li].text, lp.sx - tw / 2, lp.sy + 1);
+        }
+      }
+
+      // 4. 2D Vastu Floorplan Mini-Map (Bottom-Left HUD)
+      var mx = 14, my = ch - 124, mw = 110, mh = 110;
+      ctx.fillStyle = "rgba(15,23,42,0.9)";
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx, my, mw, mh);
+
+      // Quadrants on Mini-Map (Top = North -Z, Bottom = South +Z, Right = East +X, Left = West -X)
+      ctx.fillStyle = "rgba(16,185,129,0.28)"; ctx.fillRect(mx + mw/2, my, mw/2, mh/2);       // NE
+      ctx.fillStyle = "rgba(249,115,22,0.38)"; ctx.fillRect(mx + mw/2, my + mh/2, mw/2, mh/2); // SE Kitchen
+      ctx.fillStyle = "rgba(245,158,11,0.24)"; ctx.fillRect(mx, my + mh/2, mw/2, mh/2);      // SW
+      ctx.fillStyle = "rgba(148,163,184,0.18)"; ctx.fillRect(mx, my, mw/2, mh/2);            // NW
+
+      ctx.font = "bold 9px sans-serif";
+      ctx.fillStyle = "#34d399"; ctx.fillText("NE LIVE", mx + mw/2 + 8, my + 24);
+      ctx.fillStyle = "#fb923c"; ctx.fillText("SE KITCH", mx + mw/2 + 5, my + mh - 14);
+      ctx.fillStyle = "#fbbf24"; ctx.fillText("SW BED", mx + 8, my + mh - 14);
+      ctx.fillStyle = "#cbd5e1"; ctx.fillText("NW DINE", mx + 6, my + 24);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("N", mx + mw/2 - 3, my + 9);
+      ctx.fillText("S", mx + mw/2 - 3, my + mh - 2);
+      ctx.fillText("E", mx + mw - 8, my + mh/2 + 3);
+      ctx.fillText("W", mx + 2, my + mh/2 + 3);
+
+      // Camera Position & Look Direction Cone on Mini-Map
+      var dotX = mx + ((inCam.x + hw) / roomW) * mw;
+      var dotY = my + ((inCam.z + hd) / roomD) * mh;
+      ctx.beginPath();
+      ctx.moveTo(dotX, dotY);
+      ctx.lineTo(dotX + Math.sin(inYaw) * 18, dotY + Math.cos(inYaw) * 18);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#38bdf8"; ctx.fill();
+    }
+    // =========================================================================
+    // EXTERIOR 3D ENGINE
+    // =========================================================================
     var shakeX = 0;
     function project(x, y, z, applyShake) {
       var px = x + (applyShake ? shakeX : 0);
@@ -1343,24 +1666,13 @@ __NAV__
       return { sx: cw * 0.5 + cx * scale, sy: ch * 0.54 - cy * scale, fz: fz };
     }
 
-    function drawPoly(pts, fill, stroke, lineW) {
-      ctx.beginPath();
-      ctx.moveTo(pts[0].sx, pts[0].sy);
-      for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
-      ctx.closePath();
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW || 1; ctx.stroke(); }
-    }
-
     function drawLine3D(a, b, color, width, shake) {
       var pa = project(a[0], a[1], a[2], shake);
       var pb = project(b[0], b[1], b[2], shake);
       ctx.beginPath();
       ctx.moveTo(pa.sx, pa.sy);
       ctx.lineTo(pb.sx, pb.sy);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width || 2;
-      ctx.stroke();
+      ctx.strokeStyle = color; ctx.lineWidth = width || 2; ctx.stroke();
     }
 
     var wallRgb = hexToRgb(m.wall_color);
@@ -1385,7 +1697,6 @@ __NAV__
       for (var i = 0; i < sides.length; i++) {
         var s = sides[i];
         var proj = s.pts.map(function(p) { return project(p[0], p[1], p[2], true); });
-        // Backface cull in 2D screen space (CCW winding visible)
         var cross = (proj[1].sx - proj[0].sx) * (proj[2].sy - proj[0].sy) - (proj[1].sy - proj[0].sy) * (proj[2].sx - proj[0].sx);
         if (cross > 0) continue;
 
@@ -1401,35 +1712,34 @@ __NAV__
               pts: [[wx-0.65,wy0,s.winVal],[wx+0.65,wy0,s.winVal],[wx+0.65,wy1,s.winVal],[wx-0.65,wy1,s.winVal]].map(function(p){ return project(p[0],p[1],p[2],true); }),
               fill: shadeColor(glassRgb, 0.95, 0.85), stroke: "#0f172a"
             });
-            // Solar Chajja / Shading overhang strip
             var syOff = s.winVal > 0 ? s.winVal + 0.35 : s.winVal - 0.35;
             decals.push({
               pts: [[wx-0.82,wy1,s.winVal],[wx+0.82,wy1,s.winVal],[wx+0.82,wy1-0.06,syOff],[wx-0.82,wy1-0.06,syOff]].map(function(p){ return project(p[0],p[1],p[2],true); }),
               fill: "#0f172a", stroke: "#334155"
             });
           }
-          // Seismic Cross-Bracing overlay on front facade
           if (m.is_braced && s.winVal > 0) {
             decals.push({ line: [project(x0+0.3, y0+0.15, s.winVal+0.06, true), project(x1-0.3, y1-0.15, s.winVal+0.06, true)], color: "#f59e0b" });
             decals.push({ line: [project(x1-0.3, y0+0.15, s.winVal+0.06, true), project(x0+0.3, y1-0.15, s.winVal+0.06, true)], color: "#f59e0b" });
           }
         }
 
-        list.push({
-          zAvg: zAvg, proj: proj,
-          fill: shadeColor(rgb, s.shade, alpha),
-          stroke: "rgba(15,23,42,0.55)",
-          decals: decals
-        });
+        list.push({ zAvg: zAvg, proj: proj, fill: shadeColor(rgb, s.shade, alpha), stroke: "rgba(15,23,42,0.55)", decals: decals });
       }
     }
 
+    // Touch & Mouse Controls (Shared across Exterior & Interior Modes)
     var dragging = false, prevX = 0, prevY = 0;
     function onDown(x, y) { dragging = true; prevX = x; prevY = y; }
     function onMove(x, y) {
       if (!dragging) return;
-      camTheta -= (x - prevX) * 0.01;
-      camPitch = Math.max(0.08, Math.min(1.15, camPitch + (y - prevY) * 0.008));
+      if (currentMode === "interior") {
+        inYaw += (x - prevX) * 0.008;
+        inPitch = Math.max(-0.65, Math.min(0.65, inPitch + (y - prevY) * 0.006));
+      } else {
+        camTheta -= (x - prevX) * 0.01;
+        camPitch = Math.max(0.08, Math.min(1.15, camPitch + (y - prevY) * 0.008));
+      }
       prevX = x; prevY = y;
     }
     vp.addEventListener("mousedown", function(e) { onDown(e.clientX, e.clientY); });
@@ -1444,17 +1754,21 @@ __NAV__
     function renderFrame() {
       requestAnimationFrame(renderFrame);
       tClock += 0.035;
+
+      if (currentMode === "interior") {
+        renderInterior(tClock);
+        return;
+      }
+
       if (!dragging && currentMode === "overview") camTheta += 0.004;
       shakeX = (currentMode === "seismic") ? Math.sin(tClock * 11) * 0.45 : 0;
 
-      // Sky Gradient Background
       var grad = ctx.createLinearGradient(0, 0, 0, ch);
       grad.addColorStop(0, "#0b1426");
       grad.addColorStop(1, "#050914");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, cw, ch);
 
-      // 1. Ground Grid & Compass Labels
       var gSpan = Math.max(W, D) * 1.15 + 6;
       for (var g = -gSpan; g <= gSpan; g += 4) {
         drawLine3D([g, 0, -gSpan], [g, 0, gSpan], "rgba(51,65,85,0.45)", 1, false);
@@ -1467,15 +1781,15 @@ __NAV__
       var pE = project(gSpan + 1.5, 0.2, 0, false);  ctx.fillText("E", pE.sx - 4, pE.sy);
       var pW = project(-gSpan - 1.5, 0.2, 0, false); ctx.fillText("W", pW.sx - 4, pW.sy);
 
-      // Vastu Ground Pads (drawn on ground before building)
       if (currentMode === "vastu") {
         var nePts = [[0,0.08,-D*0.9],[W*0.9,0.08,-D*0.9],[W*0.9,0.08,0],[0,0.08,0]].map(function(p){ return project(p[0],p[1],p[2],false); });
         drawPoly(nePts, "rgba(16,185,129,0.38)", "#10b981", 1.5);
+        var sePts = [[0,0.08,0],[W*0.9,0.08,0],[W*0.9,0.08,D*0.9],[0,0.08,D*0.9]].map(function(p){ return project(p[0],p[1],p[2],false); });
+        drawPoly(sePts, "rgba(249,115,22,0.34)", "#f97316", 1.5);
         var swPts = [[-W*0.9,0.08,0],[0,0.08,0],[0,0.08,D*0.9],[-W*0.9,0.08,D*0.9]].map(function(p){ return project(p[0],p[1],p[2],false); });
         drawPoly(swPts, "rgba(245,158,11,0.35)", "#f59e0b", 1.5);
       }
 
-      // 2. Collect All 3D Building Faces
       var faces = [];
       if (m.is_stilt) {
         var cX = [-W/2 + 0.7, 0, W/2 - 0.7];
@@ -1489,14 +1803,12 @@ __NAV__
       } else {
         pushBoxFaces(faces, 0, plinthH * 0.5, 0, W + 0.7, plinthH, D + 0.7, concRgb, 1, false);
       }
-
       for (var s = 0; s < m.storeys; s++) {
         var yBase = plinthH + s * fH;
         pushBoxFaces(faces, 0, yBase + (fH - 0.22) * 0.5, 0, W, fH - 0.22, D, wallRgb, 1, true);
         pushBoxFaces(faces, 0, yBase + fH - 0.11, 0, W + 0.5, 0.22, D + 0.5, slabRgb, 1, false);
       }
 
-      // 3. Roof Geometry (Pitched Pyramid vs High-SRI Cool Flat Roof)
       if (m.roof_code === "pitched_aero" || m.roof_code === "pitched_insulated") {
         var rH = Math.max(2.2, Math.min(W, D) * 0.45 * Math.tan((m.roof_pitch_deg || 25) * Math.PI / 180));
         var apex = [0, roofY + rH, 0];
@@ -1517,7 +1829,6 @@ __NAV__
         pushBoxFaces(faces, 0, roofY + 0.16, 0, W + 0.35, 0.32, D + 0.35, roofRgb, 1, false);
       }
 
-      // Painter's Sort (Farthest to Closest)
       faces.sort(function(a, b) { return a.zAvg - b.zAvg; });
       for (var fi = 0; fi < faces.length; fi++) {
         var f = faces[fi];
@@ -1535,7 +1846,6 @@ __NAV__
         }
       }
 
-      // 4. Mode-Specific Animated Physics Overlays
       if (currentMode === "thermal") {
         var pulse = (tClock * 1.4) % 1;
         for (var rx = -W * 0.3; rx <= W * 0.31; rx += W * 0.3) {
@@ -1567,12 +1877,6 @@ __NAV__
 </body>
 </html>
 """.replace("__SHARED_CSS__", SHARED_CSS).replace("__NAV__", nav_html("/model3d"))
-
-        
-
-      
-
-      
  
 
 # ============================================================================
