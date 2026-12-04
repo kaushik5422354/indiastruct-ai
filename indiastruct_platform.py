@@ -5,7 +5,7 @@ Team Deliverable: Multi-Page Web Interface (/, /analysis, /model3d) + Concurrent
 Zero Hardcoded City Cases | Scoped to Indian Subcontinent (6.0N-37.5N, 68.0E-98.0E)
 Requires Python 3.8+ Standard Library Only.
 """
-
+import os
 import concurrent.futures
 import datetime
 import json
@@ -1618,12 +1618,12 @@ class IndiaStructHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    PORT = 8080
-    print("=" * 72)
+    PORT = int(os.environ.get("PORT",8089))
+    print("=" * 68)
     print("INDIASTRUCT AI — MULTI-PAGE LIVE SITE & 3D BUILDING PLATFORM")
     print("Pages:  / (Map Intake)  |  /analysis (Live Telemetry)  |  /model3d (3D)")
     print("Feeds:  NASA POWER | USGS Seismic | Copernicus GloFAS Flood | Open-Meteo")
-    print("=" * 72)
-    print(f"Server running at: http://127.0.0.1:{PORT}")
+    print("=" * 68)
+    print(f"Server running at: http://0.0.0.0:{PORT}")
     print("Open that URL in Chrome (split-screen with Pydroid 3 on tablet).")
-    ThreadingHTTPServer(("127.0.0.1", PORT), IndiaStructHandler).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", PORT), IndiaStructHandler).serve_forever()
